@@ -1,0 +1,13 @@
+{
+  "name": "Nimbus · tempo da obra",
+  "short_name": "Nimbus",
+  "start_url": "./#/hoje",
+  "display": "standalone",
+  "background_color": "#f5f2fb",
+  "theme_color": "#f5f2fb",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "icons/logo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

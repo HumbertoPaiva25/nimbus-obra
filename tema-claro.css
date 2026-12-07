@@ -1,0 +1,230 @@
+/* Nimbus — tema claro, vidro em todos os cartões e céu animado.
+   Tokens em replica/design/tokens-claro.json. Carregado depois de styles.css. */
+:root{
+  --bg:#e9def8; --surface:#ffffff; --surface-2:#efe9f8; --border:#e1d8f0; --border-input:#7b6aa6;
+  --text:#1c1233; --text-muted:#5c5078; --accent:#ff8a3d; --accent-ink:#b4470a; --on-accent:#1a0f00;
+  --success:#3ddc84; --warning:#ffd23f; --danger:#ff5a5f; --on-status:#140d24;
+  --success-ink:#11703f; --warning-ink:#7a5800; --danger-ink:#b3232a;
+  --on-hero:#ffffff; --on-hero-muted:rgba(255,255,255,.82);
+  /* vidro */
+  --vidro:rgba(255,255,255,.52);
+  --vidro-2:rgba(255,255,255,.38);
+  --vidro-borda:rgba(255,255,255,.85);
+  --vidro-blur:blur(22px) saturate(1.8);
+  --vidro-sombra:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.25),0 8px 24px rgba(48,30,110,.10);
+  color-scheme:light;
+}
+html,body{background:var(--bg)}
+/* fundo colorido e suave para o vidro ter o que desfocar */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(60vw 60vw at -10% -10%,rgba(150,110,240,.45),transparent 65%),
+    radial-gradient(50vw 50vw at 110% 110%,rgba(255,150,80,.35),transparent 65%),
+    radial-gradient(45vw 45vw at 95% 0%,rgba(130,150,255,.35),transparent 65%),
+    radial-gradient(45vw 45vw at 0% 100%,rgba(230,160,230,.40),transparent 65%),
+    linear-gradient(160deg,#ece2fb,#e2d4f6 55%,#ead9f2)}
+
+/* ---------- vidro em todos os balões ---------- */
+.card,.panel,.window,.alert,.hr,.seg,.iconbtn,.note,.side,.tabbar,.panel .alert,.lims{
+  background:var(--vidro);
+  -webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);
+  border:1px solid var(--vidro-borda);
+  box-shadow:var(--vidro-sombra);
+}
+.panel .alert,.lims{background:var(--vidro-2)}
+.card .ic,.alert .ic,.panel .alert .ic{background:rgba(255,255,255,.65);box-shadow:inset 0 1px 0 #fff}
+.form input:not([type=checkbox]),.form textarea{background:rgba(255,255,255,.75)}
+.hr .bar{background:rgba(120,100,170,.14)}
+.bar24 i.none{background:rgba(120,100,170,.18)}
+.map{border:1px solid var(--vidro-borda);box-shadow:var(--vidro-sombra)}
+
+/* sem reação ao passar o mouse */
+.card:hover,.iconbtn:hover,.nav:hover,.tab:hover,.side:hover,.tabbar:hover{border-color:var(--vidro-borda);background-color:transparent}
+.nav:hover,.tab:hover{color:var(--text-muted);background:transparent}
+.card:hover{background:var(--vidro)}
+.iconbtn:hover{background:var(--vidro)}
+.btn:hover{filter:none}
+
+/* laranja só no que está selecionado (ativo ou tocado) */
+.nav.on{background:rgba(255,138,61,.16);color:var(--accent-ink);box-shadow:inset 0 0 0 1px rgba(255,138,61,.35)}
+.nav.on svg,.tab.on svg{color:var(--accent)}
+.tab.on{color:var(--accent-ink);background:rgba(255,138,61,.16);border-radius:14px}
+.card:active,.alert:active,.iconbtn:active{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,138,61,.28),var(--vidro-sombra)}
+.card:active{transform:scale(.985)}
+.seg a.on{background:var(--accent);color:var(--on-accent)}
+.hr.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,var(--vidro-sombra)}
+
+/* cores por status: cheia na faixa/pílula, tinta escura no ícone e no texto */
+.ok{--ci:var(--success-ink)} .warn{--ci:var(--warning-ink)} .stop{--ci:var(--danger-ink)} .none{--ci:var(--text-muted)}
+.card .ic,.alert .ic{color:var(--ci,var(--text-muted))}
+.note.stop b,.note.stop svg{color:var(--danger-ink)}
+.note.ok svg{color:var(--success-ink)}
+.note.stop{border-color:rgba(255,90,95,.6)} .note.warn{border-color:rgba(255,190,40,.7)} .note.accent{border-color:rgba(255,138,61,.6)}
+.note.accent b,.h2 a,.panel h3 a,.link,.form small a{color:var(--accent-ink)}
+.jtxt b{color:var(--success-ink)}
+.txt-stop{color:var(--danger-ink)!important} .txt-warn{color:var(--warning-ink)!important}
+.salvo{color:var(--success-ink)}
+.form .erro{color:var(--danger-ink)}
+.dia{color:var(--accent-ink)}
+
+/* mapa claro */
+.map,.leaflet-container{background:#e9e4f3}
+.tiles-escuros{filter:none}
+.leaflet-control-attribution{background:rgba(255,255,255,.85)!important;color:var(--text-muted)!important}
+.leaflet-control-attribution a{color:var(--text-muted)!important}
+.skel div{background:linear-gradient(90deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.85) 50%,rgba(255,255,255,.4) 100%);background-size:200% 100%}
+
+/* ---------- menu ---------- */
+.brand{color:var(--text)}
+@media (max-width:1099px){
+  .tabbar{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));height:66px;padding-bottom:0;border-radius:24px;box-shadow:var(--vidro-sombra),0 12px 30px rgba(48,30,110,.16)}
+  .tab{padding:4px 8px}
+  .page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+@media (min-width:1100px){
+  .side{margin:12px;height:calc(100dvh - 24px);border-radius:26px}
+  .shell{grid-template-columns:264px 1fr}
+}
+
+/* ---------- cartão "agora": céu animado conforme a previsão ---------- */
+.hero{color:var(--on-hero);border:1px solid rgba(255,255,255,.35);isolation:isolate;min-height:200px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 14px 34px rgba(48,30,110,.25);
+  background:linear-gradient(165deg,#3a6fd6 0%,#5a52c9 55%,#6b3fb0 100%)}
+.hero::after{display:none}
+.hero .now,.hero .metrics{position:relative;z-index:2}
+.hero .temp{text-shadow:0 2px 12px rgba(0,0,0,.18)}
+.hero .cond,.hero .metric small,.hero .metric b em{color:var(--on-hero-muted)}
+.hero .metric{background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.28)}
+
+.hero[data-ceu~="parcial"]{background:linear-gradient(165deg,#4a78d0 0%,#5d5cc4 55%,#6a46ad 100%)}
+.hero[data-ceu~="nublado"]{background:linear-gradient(165deg,#5f6f95 0%,#4f4f86 55%,#433a74 100%)}
+.hero[data-ceu~="chuva"]{background:linear-gradient(165deg,#465476 0%,#38375f 60%,#2b2550 100%)}
+.hero[data-ceu~="trovoada"]{background:linear-gradient(165deg,#34304f 0%,#251d45 60%,#160f2c 100%)}
+.hero[data-ceu~="noite"]{background:linear-gradient(165deg,#241a52 0%,#1a1240 55%,#0f0a26 100%)}
+
+.ceu{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.ceu i{position:absolute;display:block}
+
+/* sol: núcleo + halo que pulsa + raios girando */
+.sol{width:110px;height:110px;right:-10px;top:-18px;border-radius:50%;
+  background:radial-gradient(circle,#fff6d6 0 28%,#ffd36b 34%,rgba(255,170,60,.55) 50%,rgba(255,170,60,0) 70%);
+  animation:pulso 6s ease-in-out infinite}
+.sol::before{content:"";position:absolute;inset:-40px;border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,230,150,.22) 0 6deg,transparent 6deg 30deg);
+  -webkit-mask:radial-gradient(circle,transparent 30%,#000 32%,transparent 72%);mask:radial-gradient(circle,transparent 30%,#000 32%,transparent 72%);
+  animation:girar 40s linear infinite}
+
+/* lua e estrelas */
+.lua{width:46px;height:46px;right:28px;top:20px;border-radius:50%;background:#f3efff;
+  box-shadow:0 0 30px 8px rgba(220,210,255,.35);-webkit-mask:radial-gradient(circle at 70% 35%,transparent 42%,#000 43%);mask:radial-gradient(circle at 70% 35%,transparent 42%,#000 43%)}
+.estrelas{inset:0;background-image:
+  radial-gradient(1.5px 1.5px at 12% 22%,#fff,transparent),radial-gradient(1px 1px at 28% 60%,#fff,transparent),
+  radial-gradient(1.5px 1.5px at 46% 18%,#fff,transparent),radial-gradient(1px 1px at 62% 42%,#fff,transparent),
+  radial-gradient(1.2px 1.2px at 74% 72%,#fff,transparent),radial-gradient(1px 1px at 86% 30%,#fff,transparent),
+  radial-gradient(1.4px 1.4px at 38% 84%,#fff,transparent),radial-gradient(1px 1px at 94% 64%,#fff,transparent);
+  animation:cintilar 4s ease-in-out infinite alternate}
+
+/* nuvens: bolhas desfocadas que atravessam devagar */
+.nuvem{height:46px;border-radius:999px;background:rgba(255,255,255,.55);filter:blur(2px)}
+.nuvem::before,.nuvem::after{content:"";position:absolute;border-radius:50%;background:inherit}
+.nuvem::before{width:56%;height:150%;left:14%;bottom:30%}
+.nuvem::after{width:40%;height:120%;right:12%;bottom:28%}
+.n1{width:180px;top:26px;left:-190px;animation:passar 22s linear infinite}
+.n2{width:130px;top:80px;left:-150px;opacity:.8;animation:passar 30s linear infinite -12s}
+.n3{width:220px;top:4px;left:-230px;opacity:.6;animation:passar 40s linear infinite -26s}
+.hero[data-ceu~="parcial"] .n2,.hero[data-ceu~="parcial"] .n3{display:none}
+.hero[data-ceu~="chuva"] .nuvem,.hero[data-ceu~="trovoada"] .nuvem{background:rgba(210,205,235,.42)}
+.hero[data-ceu~="noite"] .nuvem{background:rgba(200,195,235,.30)}
+
+/* chuva: duas camadas de gotas inclinadas caindo */
+.chuva{inset:-20% -10%;transform:rotate(12deg);
+  background-image:linear-gradient(to bottom,rgba(255,255,255,0),rgba(255,255,255,.55));
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 1.5px,transparent 1.5px 14px),repeating-linear-gradient(0deg,#000 0 14px,transparent 14px 34px);
+  -webkit-mask-composite:source-in;mask:repeating-linear-gradient(90deg,#000 0 1.5px,transparent 1.5px 14px),repeating-linear-gradient(0deg,#000 0 14px,transparent 14px 34px);
+  mask-composite:intersect;animation:cair .7s linear infinite;opacity:.7}
+.c2{-webkit-mask:repeating-linear-gradient(90deg,transparent 0 7px,#000 7px 8px,transparent 8px 20px),repeating-linear-gradient(0deg,#000 0 10px,transparent 10px 46px);
+  -webkit-mask-composite:source-in;mask:repeating-linear-gradient(90deg,transparent 0 7px,#000 7px 8px,transparent 8px 20px),repeating-linear-gradient(0deg,#000 0 10px,transparent 10px 46px);
+  mask-composite:intersect;animation-duration:1.05s;opacity:.45}
+
+/* trovoada: clarão rápido de vez em quando */
+.clarao{inset:0;background:radial-gradient(120% 90% at 70% 0%,rgba(255,240,210,.85),rgba(255,200,140,.25) 40%,transparent 70%);opacity:0;animation:clarao 7s infinite}
+
+@keyframes girar{to{transform:rotate(360deg)}}
+@keyframes pulso{50%{transform:scale(1.06);filter:brightness(1.08)}}
+@keyframes cintilar{to{opacity:.55}}
+@keyframes passar{to{transform:translateX(calc(100vw + 400px))}}
+@media (min-width:1100px){@keyframes passar{to{transform:translateX(900px)}}}
+@keyframes cair{from{background-position:0 0;translate:0 -34px}to{translate:0 0}}
+@keyframes clarao{0%,86%,100%{opacity:0}87%{opacity:1}88%{opacity:.1}90%{opacity:.8}93%{opacity:0}}
+
+/* com "reduzir movimento" ligado: mesma cena, mais lenta e sem clarão */
+@media (prefers-reduced-motion:reduce){.n1{animation-duration:60s!important}.n2{animation-duration:80s!important}.n3{animation-duration:100s!important}.chuva{animation-duration:2.4s!important}.c2{animation-duration:3.2s!important}.clarao{display:none}.sol::before{animation-duration:90s!important}}
+/* legibilidade do texto sobre nuvens e chuva */
+.hero .temp,.hero .cond{text-shadow:0 1px 10px rgba(25,15,60,.55),0 0 2px rgba(25,15,60,.35)}
+.hero .metric{background:rgba(30,20,70,.22)}
+
+/* ---------- radar: camadas e player ---------- */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--text-muted);
+  background:var(--vidro);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);border:1px solid var(--vidro-borda);box-shadow:var(--vidro-sombra)}
+.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:0 4px 14px rgba(255,138,61,.35)}
+.map-wrap{position:relative}
+.player{position:absolute;left:12px;right:12px;bottom:12px;z-index:500;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:18px;
+  background:rgba(255,255,255,.62);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);border:1px solid var(--vidro-borda);box-shadow:var(--vidro-sombra)}
+.player.oculto{display:none}
+.player .play{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none}
+.player input[type=range]{flex:1;accent-color:var(--accent);min-height:32px}
+.player .mono{font-size:13px;font-weight:700;white-space:nowrap}
+.escala{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.escala i{width:16px;height:10px;border-radius:3px;display:inline-block}
+.escala b{color:var(--text);margin-right:4px}
+.leaflet-tile.radar{image-rendering:auto}
+.foot a{color:var(--accent-ink);text-decoration:underline}
+
+/* ---------- decisão de produção ---------- */
+.prod{position:relative;overflow:hidden;margin-bottom:12px;padding:14px 16px;border-radius:22px;
+  background:var(--vidro);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);border:1px solid var(--vidro-borda);box-shadow:var(--vidro-sombra)}
+.prod::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.prod-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.prod-top span{font-weight:800;font-size:15px}
+.prod-top small{font-size:12px;color:var(--text-muted)}
+.prod-dec{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px;flex-wrap:wrap}
+.prod-dec .pill{font-size:13px;padding:7px 12px}
+.prod-amanha{margin-top:8px;font-size:13px;color:var(--text-muted)}
+.prod-amanha b.ok{color:var(--success-ink)} .prod-amanha b.stop{color:var(--danger-ink)} .prod-amanha b.none{color:var(--text-muted)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+
+/* ---------- próximas horas, explicativo ---------- */
+.resumo-h{margin-bottom:12px;max-width:760px}
+.rh-top{display:flex;gap:12px;align-items:flex-start}
+.rh-top .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.65);color:var(--accent-ink);flex:none}
+.rh-top b{font-size:16px;display:block;color:var(--text)}
+.rh-top small{font-size:13px;color:var(--text-muted);line-height:1.45;display:block;margin-top:2px}
+.rh-top small b{display:inline;font-size:13px}
+.rh-lista{list-style:none;margin:12px 0 0;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--text)}
+.rh-lista li{line-height:1.5}
+.rh-lista .pill{vertical-align:1px}
+.rh-leg{margin-top:12px;font-size:12px;color:var(--text-muted);line-height:2}
+.pill.ok{--c:var(--success)} .pill.warn{--c:var(--warning)} .pill.stop{--c:var(--danger)} .pill.none{--c:var(--border-input)}
+.hr2{display:grid;grid-template-columns:86px 140px 1fr auto;grid-template-areas:"hora ceu dados st" "hora motivo motivo motivo";align-items:center;gap:4px 12px;padding:10px 14px;border-radius:16px;position:relative;
+  background:var(--vidro);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);border:1px solid var(--vidro-borda);box-shadow:var(--vidro-sombra)}
+.hr2::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+.hr2.now{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,var(--vidro-sombra)}
+.hr2.fora{opacity:.62}
+.h-hora{grid-area:hora;display:flex;flex-direction:column}
+.h-hora b{font-size:15px}
+.h-hora small{font-size:10.5px;color:var(--text-muted);line-height:1.2}
+.h-ceu{grid-area:ceu;display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600}
+.h-ceu svg{color:var(--text-muted)}
+.h-dados{grid-area:dados;display:flex;gap:6px;flex-wrap:wrap}
+.dado{display:inline-flex;align-items:baseline;gap:5px;padding:4px 9px;border-radius:10px;background:rgba(255,255,255,.6);font-family:"JetBrains Mono",monospace;font-size:12.5px;font-weight:700;color:var(--text)}
+.dado small{font-family:Manrope,sans-serif;font-size:10.5px;font-weight:600;color:var(--text-muted)}
+.dado em{font-style:normal;font-size:11px;color:var(--text-muted)}
+.dado.perto{background:rgba(255,210,63,.35);color:var(--warning-ink)}
+.dado.estoura{background:rgba(255,90,95,.18);color:var(--danger-ink)}
+.h-st{grid-area:st;justify-self:end}
+.h-motivo{grid-area:motivo;font-size:12px;color:var(--text-muted)}
+@media (max-width:620px){
+  .hr2{grid-template-columns:auto 1fr auto;grid-template-areas:"hora ceu st" "dados dados dados" "motivo motivo motivo";gap:6px 10px}
+  .h-hora{flex-direction:row;align-items:baseline;gap:6px}
+}

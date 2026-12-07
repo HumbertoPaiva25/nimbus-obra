@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f2fb">
+<meta name="description" content="Nimbus: tempo da obra. Semáforo por atividade, previsão hora a hora, raios e avisos.">
+<title>Nimbus · tempo da obra</title>
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/logo-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,500;12..96,600;12..96,700&family=Fraunces:ital,opsz,wght,SOFT,WONK@1,9..144,600..800,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="tema-claro.css?v=8">
+<link rel="stylesheet" href="acabamento.css?v=21">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="crane" viewBox="0 0 24 24"><path d="M6 22V3h2v19M3 22h8M7 3l14 3H8M18 6v6M16 12h4v3h-4zM8 7l4 3"/></symbol>
+  <symbol id="truck" viewBox="0 0 24 24"><path d="M2 16V8h11v8M13 11h4l3 3v2h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/><path d="M4 8l3-4 5 2"/></symbol>
+  <symbol id="harness" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M12 6v8M8 9h8M10 22l2-8 2 8M12 2V0"/><path d="M16 9l4-6"/></symbol>
+  <symbol id="wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/></symbol>
+  <symbol id="rain" viewBox="0 0 24 24"><path d="M7 14a5 5 0 1 1 1-9.9A6 6 0 0 1 19 7a4 4 0 0 1-1 7.9H7z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></symbol>
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h12M8 8h7"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+  <symbol id="playi" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+  <symbol id="refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+  <symbol id="shovel" viewBox="0 0 24 24"><path d="M14 3l7 7M17.5 6.5l-8 8"/><path d="M9.5 14.5l-4.5 1-2 5 5-2 1-4.5z"/><path d="M3 21h4"/></symbol>
+  <symbol id="pipe" viewBox="0 0 24 24"><path d="M3 8h12a4 4 0 0 1 4 4v9"/><path d="M3 14h9a1 1 0 0 1 1 1v6"/><path d="M3 6v10M17 21h4"/></symbol>
+  <symbol id="roller" viewBox="0 0 24 24"><rect x="3" y="6" width="11" height="7" rx="2"/><path d="M14 9h4l2 4v3h-4"/><circle cx="7" cy="17" r="3"/><circle cx="18" cy="17" r="2"/></symbol>
+  <symbol id="asphalt" viewBox="0 0 24 24"><path d="M4 20L9 4M20 20L15 4M12 6v2M12 11v2M12 16v3"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="plumb" viewBox="0 0 24 24"><path d="M12 2v9"/><path d="M8 11h8l-4 10z" fill="currentColor"/></symbol>
+</svg>
+
+<div class="shell">
+  <nav class="side" aria-label="Menu">
+    <a class="brand" href="#/hoje" aria-label="Nimbus, tempo da obra"><img class="logo-solto" src="icons/logo-sem-fundo.svg" alt="" width="64" height="61"><span class="wm"><b>Nimbus</b><small>tempo da obra</small></span></a>
+    <a class="nav" data-nav="hoje" href="#/hoje"><svg class="i" aria-hidden="true"><use href="#home"/></svg>Hoje</a>
+    <a class="nav" data-nav="horas" href="#/horas/escavacao"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>Próximas horas</a>
+    <a class="nav" data-nav="radar" href="#/radar"><svg class="i" aria-hidden="true"><use href="#radar"/></svg>Radar</a>
+    <a class="nav" data-nav="alertas" href="#/alertas"><svg class="i" aria-hidden="true"><use href="#bell"/></svg>Alertas</a>
+    <a class="nav" data-nav="diario" href="#/diario"><svg class="i" aria-hidden="true"><use href="#book"/></svg>Diário</a>
+    <div class="grow"></div>
+    <a class="nav" data-nav="ajustes" href="#/ajustes"><svg class="i" aria-hidden="true"><use href="#gear"/></svg>Ajustes da obra</a>
+  </nav>
+  <div class="page">
+    <a class="brand brand-m" href="#/hoje" aria-label="Nimbus, tempo da obra"><img class="logo-solto" src="icons/logo-sem-fundo.svg" alt="" width="64" height="61"><span class="wm"><b>Nimbus</b><small>tempo da obra</small></span></a>
+    <header class="top">
+      <div><div class="sub"><svg class="i sm" aria-hidden="true"><use href="#pin"/></svg><span id="obra-nome"></span> · <span id="subtitulo"></span></div><h1 id="titulo">Nimbus</h1></div>
+      <div class="acts">
+        <button class="iconbtn" data-acao="recarregar" aria-label="Atualizar"><svg class="i" aria-hidden="true"><use href="#refresh"/></svg></button>
+        <a class="iconbtn only-m" href="#/ajustes" aria-label="Ajustes da obra"><svg class="i" aria-hidden="true"><use href="#gear"/></svg></a>
+      </div>
+    </header>
+    <main id="conteudo" tabindex="-1"></main>
+  </div>
+  <nav class="tabbar" aria-label="Navegação">
+    <a class="tab" data-nav="hoje" href="#/hoje"><svg class="i" aria-hidden="true"><use href="#home"/></svg>Hoje</a>
+    <a class="tab" data-nav="horas" href="#/horas/escavacao"><svg class="i" aria-hidden="true"><use href="#clock"/></svg>Horas</a>
+    <a class="tab" data-nav="radar" href="#/radar"><svg class="i" aria-hidden="true"><use href="#radar"/></svg>Radar</a>
+    <a class="tab" data-nav="alertas" href="#/alertas"><svg class="i" aria-hidden="true"><use href="#bell"/></svg>Alertas</a>
+    <a class="tab" data-nav="diario" href="#/diario"><svg class="i" aria-hidden="true"><use href="#book"/></svg>Diário</a>
+    <a class="tab" data-nav="ajustes" href="#/ajustes"><svg class="i" aria-hidden="true"><use href="#gear"/></svg>Ajustes</a>
+  </nav>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script type="module" src="js/app.js?v=21"></script>
+</body>
+</html>

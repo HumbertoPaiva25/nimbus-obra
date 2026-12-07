@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Nimbus">
+  <defs>
+    <radialGradient id="bg" cx=".35" cy=".25" r=".95">
+      <stop offset="0" stop-color="#3b2770"/>
+      <stop offset=".55" stop-color="#21154a"/>
+      <stop offset="1" stop-color="#0f0920"/>
+    </radialGradient>
+    <radialGradient id="warm" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ff8a3d" stop-opacity=".6"/>
+      <stop offset=".5" stop-color="#ff6a1f" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#ff6a1f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="puff" cx=".36" cy=".3" r=".75">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".35" stop-color="#f1ecff"/>
+      <stop offset=".75" stop-color="#c7b8f2"/>
+      <stop offset="1" stop-color="#9a86d8"/>
+    </radialGradient>
+    <radialGradient id="puffBack" cx=".38" cy=".3" r=".8">
+      <stop offset="0" stop-color="#b9a8ee"/>
+      <stop offset=".6" stop-color="#7d68c4"/>
+      <stop offset="1" stop-color="#4d3b92"/>
+    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9e2ff"/>
+      <stop offset=".6" stop-color="#c6b7f1"/>
+      <stop offset="1" stop-color="#9c88d9"/>
+    </linearGradient>
+    <radialGradient id="hl" cx=".4" cy=".35" r=".6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset=".6" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bounce" x1="0" y1="0" x2="0" y2="1">
+      <stop offset=".45" stop-color="#ff8a3d" stop-opacity="0"/>
+      <stop offset=".85" stop-color="#ff8a3d" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#ffb070" stop-opacity=".6"/>
+    </linearGradient>
+    <linearGradient id="boltFace" x1="0" y1="0" x2=".6" y2="1">
+      <stop offset="0" stop-color="#fff0c2"/>
+      <stop offset=".3" stop-color="#ffc061"/>
+      <stop offset=".75" stop-color="#ff8a3d"/>
+      <stop offset="1" stop-color="#f06414"/>
+    </linearGradient>
+    <linearGradient id="boltSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9581a"/>
+      <stop offset="1" stop-color="#8f3209"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="softer" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="ao" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="spec" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <clipPath id="sq"><rect width="512" height="512" rx="116"/></clipPath>
+    <clipPath id="cloudClip">
+      <circle cx="170" cy="272" r="66"/>
+      <circle cx="252" cy="222" r="86"/>
+      <circle cx="342" cy="244" r="70"/>
+      <circle cx="404" cy="284" r="48"/>
+      <rect x="120" y="270" width="320" height="62" rx="31"/>
+    </clipPath>
+    <path id="b1" d="M226 318 L184 402 L226 395 L204 470 L288 360 L244 366 L266 318 Z"/>
+    <path id="b2" d="M344 318 L320 368 L346 364 L332 412 L384 348 L358 352 L370 318 Z"/>
+  </defs>
+
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+
+  <g clip-path="url(#sq)">
+    <g fill="#ffffff">
+      <circle cx="92" cy="104" r="3" opacity=".55" filter="url(#spec)"/>
+      <circle cx="92" cy="104" r="1.6" opacity=".9"/>
+      <circle cx="438" cy="96" r="1.8" opacity=".7"/>
+      <circle cx="128" cy="160" r="1.4" opacity=".5"/>
+      <circle cx="462" cy="164" r="1.4" opacity=".5"/>
+    </g>
+    <ellipse cx="270" cy="400" rx="210" ry="150" fill="url(#warm)"/>
+    <ellipse cx="282" cy="350" rx="170" ry="26" fill="#07040f" opacity=".45" filter="url(#softer)"/>
+  </g>
+
+  <!-- nuvem de trás -->
+  <g opacity=".95">
+    <circle cx="322" cy="168" r="52" fill="url(#puffBack)"/>
+    <circle cx="384" cy="196" r="44" fill="url(#puffBack)"/>
+    <circle cx="268" cy="190" r="40" fill="url(#puffBack)"/>
+  </g>
+
+  <!-- raios: brilho, extrusão, face, reflexo -->
+  <g>
+    <use href="#b1" fill="#ff8a3d" opacity=".55" filter="url(#soft)"/>
+    <use href="#b2" fill="#ff8a3d" opacity=".5" filter="url(#soft)"/>
+    <use href="#b1" transform="translate(9,8)" fill="url(#boltSide)"/>
+    <use href="#b2" transform="translate(7,6)" fill="url(#boltSide)"/>
+    <use href="#b1" fill="url(#boltFace)"/>
+    <use href="#b2" fill="url(#boltFace)"/>
+    <path d="M232 328 L200 392 L216 389 Z" fill="#fffaf0" opacity=".85" filter="url(#spec)"/>
+    <path d="M348 328 L330 362 L338 360 Z" fill="#fffaf0" opacity=".8" filter="url(#spec)"/>
+    <g fill="#ffd28f">
+      <circle cx="164" cy="430" r="4"/>
+      <circle cx="150" cy="404" r="2.5" opacity=".8"/>
+      <circle cx="406" cy="392" r="3.5"/>
+      <circle cx="398" cy="420" r="2.2" opacity=".8"/>
+    </g>
+  </g>
+
+  <!-- nuvem principal: um só volume, luz por gomo -->
+  <g clip-path="url(#cloudClip)">
+    <rect x="100" y="130" width="360" height="210" fill="url(#body)"/>
+    <circle cx="232" cy="196" r="74" fill="url(#hl)"/>
+    <circle cx="328" cy="222" r="60" fill="url(#hl)" opacity=".85"/>
+    <circle cx="156" cy="252" r="56" fill="url(#hl)" opacity=".8"/>
+    <circle cx="396" cy="270" r="40" fill="url(#hl)" opacity=".7"/>
+    <rect x="100" y="130" width="360" height="210" fill="url(#bounce)"/>
+  </g>
+  <ellipse cx="222" cy="176" rx="26" ry="15" transform="rotate(-28 222 176)" fill="#ffffff" opacity=".9" filter="url(#spec)"/>
+  <ellipse cx="146" cy="238" rx="14" ry="8" transform="rotate(-30 146 238)" fill="#ffffff" opacity=".75" filter="url(#spec)"/>
+  <ellipse cx="322" cy="206" rx="15" ry="8" transform="rotate(-22 322 206)" fill="#ffffff" opacity=".75" filter="url(#spec)"/>
+  <circle cx="246" cy="164" r="4" fill="#ffffff"/>
+</svg>
