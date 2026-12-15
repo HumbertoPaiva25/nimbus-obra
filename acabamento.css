@@ -326,7 +326,7 @@ body::before{background:
 @media (max-width:760px){.tab,.tab:hover{min-height:48px;padding:0 13px!important;font-size:15px}.tab:not(.on){font-size:0}.page{padding-top:calc(92px + env(safe-area-inset-top))!important}}
 
 /* ---------- escoamento da chuva (relevo 3D) ---------- */
-.esc-3d{position:relative;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.75),rgba(225,220,238,.55));touch-action:none}
+.esc-3d{position:relative;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.75),rgba(225,220,238,.55));touch-action:pan-y}
 .esc-3d canvas{display:block;width:100%;height:100%}
 .esc-carregando{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--text-muted);font-weight:600}
 .esc-mm{display:flex;align-items:center;gap:10px}
@@ -344,3 +344,10 @@ body::before{background:
 #esc-resumo{display:flex;flex-direction:column;gap:12px}
 .tab .curto{display:none}
 @media (max-width:760px){.tab .longo{display:none}.tab .curto{display:inline}.tab,.tab:hover{padding:0 11px!important}}
+.esc-topo{display:flex;flex-wrap:wrap;gap:0 12px;align-items:flex-start}
+.esc-sim{align-items:center}
+.esc-sim-r{font:700 11px var(--f-titulo);letter-spacing:.09em;text-transform:uppercase;color:var(--text-muted);padding:0 4px 0 8px}
+.esc-leg.natural{background:#9ec5f0}
+.only-touch{display:none}
+@media (hover:none) and (pointer:coarse){.only-touch{display:inline}.no-touch{display:none}}
+@media (max-width:760px){.esc-3d.map{height:58vh;min-height:340px}}

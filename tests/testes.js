@@ -173,6 +173,9 @@ await sleep(1500);
   const d = f.contentDocument;
   t('E19 aba Escoamento abre com relevo e resumo', !!d.querySelector('#esc-3d') && !!d.querySelector('#esc-resumo'));
   t('E20 aba Escoamento está no menu', !!d.querySelector('.tabbar [data-nav="escoamento"]'));
+  d.querySelector('[data-esc-mm="25"]')?.click(); await sleep(800);
+  t('E21 botão Simular 25 mm mostra a enxurrada', /25,0/.test(d.querySelector('#esc-resumo')?.textContent || '') && /enxurrada/.test(d.querySelector('#esc-resumo')?.textContent || ''), d.querySelector('#esc-resumo')?.textContent.slice(0, 80));
+  t('E22 no celular o 3D deixa a página rolar com um dedo', getComputedStyle(d.querySelector('#esc-3d canvas') || d.body).touchAction.includes('pan-y'));
 }
 await ir(f, '#/ajustes');
 {

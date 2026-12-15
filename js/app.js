@@ -483,10 +483,11 @@ function telaEscoamento() {
   const modos = Object.entries(MODOS_CHUVA).map(([k, v]) => `<button type="button" class="chip${e.modo === k ? ' on' : ''}" data-esc-modo="${k}" aria-pressed="${e.modo === k}">${v}</button>`).join('');
   const sups = Object.entries(SUPERFICIES).map(([k, v]) => `<option value="${k}"${e.sup === k ? ' selected' : ''}>${v.nome}</option>`).join('');
   return `<div class="radar-layout esc-layout"><section class="r-mapa">
-    <div class="chips" role="group" aria-label="Chuva usada na simulação">${modos}</div>
+    <div class="esc-topo"><div class="chips" role="group" aria-label="Chuva usada na simulação">${modos}</div>
+    <div class="chips esc-sim" role="group" aria-label="Simular uma chuva"><span class="esc-sim-r">Simular</span>${[10, 25, 50, 100].map((v) => `<button type="button" class="chip${e.modo === 'manual' && e.mm === v ? ' on' : ''}" data-esc-mm="${v}">${v} mm</button>`).join('')}</div></div>
     <div class="map-wrap"><div id="esc-3d" class="map esc-3d" aria-label="Relevo 3D da obra com o caminho da água"><p class="esc-carregando">Carregando o relevo…</p></div>
       <div class="player esc-mm${e.modo === 'manual' ? '' : ' oculto'}"><span class="mono">0</span><input type="range" id="esc-mm" min="0" max="150" step="1" value="${e.mm}" aria-label="Milímetros de chuva"><span class="mono" id="esc-mm-v">${e.mm} mm</span></div></div>
-    <div class="legend"><span><i class="esc-leg agua"></i>Água correndo (mais escuro = mais volume)</span><span><i class="esc-leg poca"></i>Água parada</span><span><i class="esc-leg rede"></i>Rede de esgoto</span><span><i class="esc-leg marca"></i>Enxurrada cruza a rede</span><span>Arraste para girar · role para zoom</span></div>
+    <div class="legend"><span><i class="esc-leg agua"></i>Água correndo (mais escuro = mais volume)</span><span><i class="esc-leg poca"></i>Água parada</span><span><i class="esc-leg rede"></i>Rede de esgoto</span><span><i class="esc-leg marca"></i>Enxurrada cruza a rede</span><span><i class="esc-leg natural"></i>Caminho natural da água</span><span class="only-touch">Dois dedos para girar e dar zoom</span><span class="no-touch">Arraste para girar · role para zoom</span></div>
     </section><aside class="r-lado" id="esc-lado">${painelEscoamento(null)}
     <section class="panel"><h3><span>Superfície</span></h3><select id="esc-sup" class="esc-sel" aria-label="Tipo de superfície">${sups}</select>
     <p class="foot">Quanto mais impermeável, mais da chuva vira enxurrada.</p></section>
@@ -495,12 +496,14 @@ function telaEscoamento() {
 }
 function painelEscoamento(S) {
   const e = lerEsc(); const P = mmEscolhido(e);
-  const semPrev = P == null ? '<div class="note warn">Sem previsão carregada. Use o modo Manual para escolher os mm.</div>' : '';
+  const semPrev = P == null ? '<div class="note warn">Sem previsão carregada. Toque em Simular (10, 25, 50 ou 100 mm) para ver o caminho da água.</div>'
+    : e.modo !== 'manual' && P < 1 ? `<div class="note ok">${ic('rain')} <b>Sem chuva ${e.modo === 'passado' ? 'nas últimas 24 h' : e.modo === 'agora' ? 'nesta hora' : 'prevista nas próximas 24 h'}.</b> As linhas azul-claras mostram o caminho natural da água. Toque em Simular para ver uma chuva.</div>` : '';
   if (!S) return `<div id="esc-resumo">${semPrev}<div class="a-resumo esc-kpis"><div class="kpi"><b>${P == null ? '–' : fmt(P, 1)}</b><span>mm de chuva</span></div><div class="kpi"><b>–</b><span>mm que escoam</span></div></div></div>`;
   const nivel = S.efetiva <= 0 ? 'ok' : S.cruzamentos.length || S.alagadas ? 'warn' : 'ok';
-  const lista = S.cruzamentos.slice(0, 6).map((p, k) => `<div class="alert warn"><span class="ic">${ic('rain')}</span><div><b>${p.rua ? esc(p.rua) : `Ponto ${k + 1}`}</b><span>${fmt(p.vol)} m³ passam aqui${p.lamina > 0.02 ? ` · água parada ${fmt(p.lamina * 100)} cm` : ''}</span></div></div>`).join('');
+  const vistos = {};
+  const lista = S.cruzamentos.slice(0, 6).map((p, k) => { const nome = p.rua || `Ponto ${k + 1}`; vistos[nome] = (vistos[nome] || 0) + 1; return `<div class="alert warn"><span class="ic">${ic('rain')}</span><div><b>${esc(nome)}${vistos[nome] > 1 ? ` · ${vistos[nome]}º ponto` : ''}</b><span>${fmt(p.vol)} m³ passam aqui${p.lamina > 0.02 ? ` · água parada ${fmt(p.lamina * 100)} cm` : ''}</span></div></div>`; }).join('');
   return `<div id="esc-resumo">${semPrev}
-    <div class="note ${nivel}">${ic('rain')} ${S.efetiva <= 0 ? `<b>Com ${fmt(S.P, 1)} mm o solo absorve tudo.</b> Não forma enxurrada.` : `<b>${fmt(S.efetiva, 1)} mm viram enxurrada</b> de ${fmt(S.P, 1)} mm de chuva.`}</div>
+    ${semPrev && S.P < 1 ? '' : `<div class="note ${nivel}">${ic('rain')} ${S.efetiva <= 0 ? `<b>Com ${fmt(S.P, 1)} mm o solo absorve quase tudo.</b> Não forma enxurrada.` : `<b>${fmt(S.efetiva, 1)} mm viram enxurrada</b> de ${fmt(S.P, 1)} mm de chuva.`}</div>`}
     <div class="a-resumo esc-kpis"><div class="kpi"><b>${fmt(S.P, 1)}</b><span>mm de chuva</span></div><div class="kpi"><b>${fmt(S.total)}</b><span>m³ escoados</span></div>
     <div class="kpi${S.cruzamentos.length ? ' warn' : ''}"><b>${S.cruzamentos.length}</b><span>pontos na rede</span></div><div class="kpi${S.alagadas ? ' warn' : ''}"><b>${S.maiorLamina ? fmt(S.maiorLamina * 100) : 0}</b><span>cm na maior poça</span></div></div>
     ${lista ? `<section class="panel esc-lista"><h3><span>Onde a vala aberta recebe água</span><span>maior volume primeiro</span></h3>${lista}</section>` : ''}</div>`;
@@ -613,9 +616,16 @@ function render() {
 document.addEventListener('click', (e) => {
   const chip = e.target.closest('[data-camada]');
   if (chip) { const c = camadasAtivas(); c[chip.dataset.camada] = !c[chip.dataset.camada]; localStorage.setItem(NS + 'camadas', JSON.stringify(c)); render(); return; }
+  const sm = e.target.closest('[data-esc-mm]');
+  if (sm) { const x = lerEsc(); x.modo = 'manual'; x.mm = +sm.dataset.escMm; salvarEsc(x);
+    document.querySelectorAll('[data-esc-modo]').forEach((c) => { const on = c.dataset.escModo === 'manual'; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
+    document.querySelectorAll('[data-esc-mm]').forEach((c) => c.classList.toggle('on', c === sm));
+    const r = $('#esc-mm'); if (r) r.value = x.mm; const v = $('#esc-mm-v'); if (v) v.textContent = `${x.mm} mm`;
+    $('.esc-mm')?.classList.remove('oculto'); atualizarEscoamento(); return; }
   const em = e.target.closest('[data-esc-modo]');
   if (em) { const x = lerEsc(); x.modo = em.dataset.escModo; salvarEsc(x);
     document.querySelectorAll('[data-esc-modo]').forEach((c) => { const on = c === em; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
+    document.querySelectorAll('[data-esc-mm]').forEach((c) => c.classList.toggle('on', x.modo === 'manual' && +c.dataset.escMm === x.mm));
     $('.esc-mm')?.classList.toggle('oculto', x.modo !== 'manual'); atualizarEscoamento(); return; }
   const b = e.target.closest('[data-acao]'); if (!b) return;
   if (b.dataset.acao === 'recarregar') carregar();
@@ -629,7 +639,8 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('input', (e) => {
-  if (e.target.id === 'esc-mm') { const x = lerEsc(); x.mm = +e.target.value; salvarEsc(x); $('#esc-mm-v').textContent = `${x.mm} mm`; atualizarEscoamento(); }
+  if (e.target.id === 'esc-mm') { const x = lerEsc(); x.mm = +e.target.value; salvarEsc(x); $('#esc-mm-v').textContent = `${x.mm} mm`;
+    document.querySelectorAll('[data-esc-mm]').forEach((c) => c.classList.toggle('on', +c.dataset.escMm === x.mm)); atualizarEscoamento(); }
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'esc-sup') { const x = lerEsc(); x.sup = e.target.value; salvarEsc(x); atualizarEscoamento(); }

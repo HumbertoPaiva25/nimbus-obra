@@ -1,10 +1,16 @@
 // Aba Escoamento: relevo 3D da obra com a rede de esgoto e a água correndo conforme os mm de chuva.
 // Three.js vem da internet (importmap no index.html); sem internet a aba avisa e não quebra o app.
-import { prepararTerreno, simular, cruzamentosRede, limiarEnxurrada } from './escoamento.js';
+import { prepararTerreno, simular, cruzamentosRede, limiarEnxurrada, AREA_ENXURRADA } from './escoamento.js';
 
 let cena = null; // { parar, aplicar }
 
-const COR_BAIXO = [0.80, 0.78, 0.86], COR_ALTO = [0.93, 0.87, 0.76], COR_AGUA = [0.16, 0.45, 0.86], COR_FORTE = [0.05, 0.22, 0.62];
+// cores do relevo por altura (verde-sálvia embaixo, areia no meio, terra no alto) e da água
+const RAMPA = [[0, [0.56, 0.72, 0.58]], [0.45, [0.90, 0.85, 0.64]], [1, [0.70, 0.52, 0.38]]];
+const COR_NATURAL = [0.62, 0.77, 0.94], COR_AGUA = [0.10, 0.42, 0.90], COR_FORTE = [0.02, 0.16, 0.58];
+function corAltura(f) {
+  for (let k = 1; k < RAMPA.length; k++) if (f <= RAMPA[k][0]) { const [a, ca] = RAMPA[k - 1], [b, cb] = RAMPA[k]; return mix(ca, cb, (f - a) / (b - a)); }
+  return RAMPA[RAMPA.length - 1][1];
+}
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 let terrenoCache = null;
@@ -24,6 +30,9 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
   pararEscoamento();
   const THREE = await import('three');
   const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  const { LineSegments2 } = await import('three/addons/lines/LineSegments2.js');
+  const { LineSegmentsGeometry } = await import('three/addons/lines/LineSegmentsGeometry.js');
+  const { LineMaterial } = await import('three/addons/lines/LineMaterial.js');
   if (!el.isConnected) return null;
 
   const { nx, ny, dx } = T;
@@ -39,18 +48,33 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
   el.innerHTML = ''; el.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(40, 1, Math.max(W, H) / 500, Math.max(W, H) * 10);
-  cam.position.set(-W * 0.45, Math.max(W, H) * 0.55, H * 0.75);
   const ctr = new OrbitControls(cam, renderer.domElement);
   ctr.enableDamping = true; ctr.maxPolarAngle = Math.PI * 0.47; ctr.target.set(0, (zmax - zmin) * ex * 0.3, 0);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x8c7fb0, 1.6));
-  const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(-W, Math.max(W, H), H * 0.6); scene.add(sol);
+  ctr.screenSpacePanning = false;
+  // celular: um dedo rola a página; dois dedos giram e dão zoom (senão a página fica presa no 3D)
+  ctr.touches = { ONE: null, TWO: THREE.TOUCH.DOLLY_ROTATE };
+  renderer.domElement.style.touchAction = 'pan-y';
+  // enquadra a área inteira, inclusive na tela em pé do celular
+  const enquadrar = () => {
+    const R = 0.5 * Math.hypot(W, H); const v = THREE.MathUtils.degToRad(cam.fov) / 2;
+    const h = Math.atan(Math.tan(v) * cam.aspect); const dist = (R * (cam.aspect < 1 ? 0.62 : 0.82)) / Math.tan(Math.min(v, h));
+    // tela em pé: olha mais de cima, para a área ocupar a altura do quadro
+    const dir = (cam.aspect < 1 ? new THREE.Vector3(-0.15, 1.5, 0.45) : new THREE.Vector3(-0.3, 0.95, 0.6)).normalize();
+    cam.position.copy(ctr.target).addScaledVector(dir, dist); cam.far = dist * 6; cam.updateProjectionMatrix(); ctr.update();
+  };
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8fb8, 0.9));
+  const sol = new THREE.DirectionalLight(0xffffff, 2.4); sol.position.set(-W, Math.max(W, H) * 0.6, H * 0.4); scene.add(sol);
 
   // ---- relevo ----
   const n = T.n; const vtx = new Float32Array(n * 3); const cor = new Float32Array(n * 3); const base = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     const x = (i % nx) * dx, y = ((i / nx) | 0) * dx; const z = T.ok[i] ? T.z[i] : zmin;
     vtx.set(pos3(x, y, z), i * 3);
-    const c = mix(COR_BAIXO, COR_ALTO, (z - zmin) / Math.max(zmax - zmin, 1e-6)); base.set(c, i * 3); cor.set(c, i * 3);
+    let c = corAltura((z - zmin) / Math.max(zmax - zmin, 1e-6));
+    // curvas de nível desenhadas na cor: linha fina a cada 1 m, mais forte a cada 5 m
+    const r1 = Math.abs(z - Math.round(z)), r5 = Math.abs(z / 5 - Math.round(z / 5)) * 5;
+    if (T.ok[i] && r5 < dx * 0.012 * ex) c = c.map((v) => v * 0.72); else if (T.ok[i] && r1 < dx * 0.006 * ex) c = c.map((v) => v * 0.88);
+    base.set(c, i * 3); cor.set(c, i * 3);
   }
   const idx = [];
   for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
@@ -72,16 +96,18 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
 
   // ---- rede de esgoto sobre o relevo ----
   const zEm = (x, y) => { const cx = Math.min(nx - 1, Math.max(0, Math.round(x / dx))), cy = Math.min(ny - 1, Math.max(0, Math.round(y / dx))); const i = cy * nx + cx; return T.ok[i] ? T.z[i] : null; };
-  const redeGrp = new THREE.Group(); const matRede = new THREE.LineBasicMaterial({ color: 0x3a1f86 });
+  const segs = [];
   for (const linha of t.rede || []) {
     const pts = [];
     for (let k = 0; k < linha.length - 1; k++) {
       const [x0, y0] = linha[k], [x1, y1] = linha[k + 1]; const passos = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (dx / 2)));
-      for (let s = 0; s <= passos; s++) { const x = x0 + (x1 - x0) * s / passos, y = y0 + (y1 - y0) * s / passos; const z = zEm(x, y); if (z != null) pts.push(new THREE.Vector3(...pos3(x, y, z)).add(new THREE.Vector3(0, 0.6, 0))); }
+      for (let s = 0; s <= passos; s++) { const x = x0 + (x1 - x0) * s / passos, y = y0 + (y1 - y0) * s / passos; const z = zEm(x, y); if (z != null) { const q = pos3(x, y, z); q[1] += dx * 0.15; pts.push(q); } }
     }
-    if (pts.length > 1) redeGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), matRede));
+    for (let k = 0; k < pts.length - 1; k++) segs.push(...pts[k], ...pts[k + 1]);
   }
-  scene.add(redeGrp);
+  const redeGeo = new LineSegmentsGeometry(); if (segs.length) redeGeo.setPositions(segs);
+  const matRede = new LineMaterial({ color: 0x4a2a9a, linewidth: 1.6, transparent: true, opacity: 0.8 });
+  if (segs.length) scene.add(new LineSegments2(redeGeo, matRede));
   const marcas = new THREE.Group(); scene.add(marcas);
   const geoMarca = new THREE.ConeGeometry(Math.max(W, H) / 110, Math.max(W, H) / 35, 12); geoMarca.rotateX(Math.PI); geoMarca.translate(0, Math.max(W, H) / 70, 0);
   const matMarca = new THREE.MeshStandardMaterial({ color: 0xff7a2f, emissive: 0x7a2a00, roughness: 0.4 });
@@ -89,7 +115,7 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
   // ---- gotas correndo morro abaixo ----
   const NP = 2600; const pPos = new Float32Array(NP * 3); const pCel = new Int32Array(NP).fill(-1); const pT = new Float32Array(NP);
   const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  const pontos = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x1d5fd0, size: Math.max(2.5, dx * 0.45), sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
+  const pontos = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x0b4fe0, size: Math.max(4, dx * 1.5), sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false }));
   scene.add(pontos);
   let ativos = 0; let sorteio = []; // células de onde as gotas saem (peso pela vazão)
   const celXYZ = (i, f = 0) => {
@@ -103,9 +129,25 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
   function aplicar(S) {
     sim = S;
     const lim = limiarEnxurrada(T, S); const corA = geo.attributes.color;
+    // força da água em cada célula (0 a 1) e caminho natural; alarga 1 célula para aparecer de longe
+    const forca = new Float32Array(n), nat = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      if (!T.ok[i]) continue;
+      if (T.acc[i] * T.area >= AREA_ENXURRADA) nat[i] = 1;
+      if (S.efetiva > 0 && S.vol[i] >= lim * 0.25) forca[i] = Math.min(1, 0.35 + Math.log10(S.vol[i] / (lim * 0.25)) / 2);
+    }
+    const forca2 = forca.slice(), nat2 = nat.slice();
+    for (let i = 0; i < n; i++) {
+      if (!T.ok[i]) continue; const x = i % nx;
+      for (const j of [i - 1, i + 1, i - nx, i + nx]) {
+        if (j < 0 || j >= n || (j === i - 1 && x === 0) || (j === i + 1 && x === nx - 1)) continue;
+        if (forca[j] * 0.75 > forca2[i]) forca2[i] = forca[j] * 0.75; if (nat[j]) nat2[i] = 1;
+      }
+    }
     for (let i = 0; i < n; i++) {
       let c = [base[i * 3], base[i * 3 + 1], base[i * 3 + 2]];
-      if (S.efetiva > 0 && S.vol[i] >= lim * 0.25) { const f = Math.min(1, Math.log10(S.vol[i] / (lim * 0.25)) / 2.2); c = mix(mix(c, COR_AGUA, 0.35 + 0.4 * f), COR_FORTE, f * f * 0.6); }
+      if (nat2[i]) c = mix(c, COR_NATURAL, nat[i] ? 0.7 : 0.4);
+      if (forca2[i] > 0) c = mix(mix(c, COR_AGUA, 0.55 + 0.4 * forca2[i]), COR_FORTE, forca2[i] * forca2[i] * 0.7);
       corA.setXYZ(i, c[0], c[1], c[2]);
     }
     corA.needsUpdate = true;
@@ -120,7 +162,7 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
     // gotas: quantidade pela chuva efetiva, saindo das células com mais água
     sorteio = [];
     if (S.efetiva > 0) for (let i = 0; i < n; i++) if (T.ok[i] && T.dir[i] >= 0) { const w = S.vol[i] >= lim * 0.25 ? 4 : 1; for (let k = 0; k < w; k++) sorteio.push(i); }
-    ativos = S.efetiva <= 0 ? 0 : Math.round(NP * Math.min(1, 0.15 + S.efetiva / 40));
+    ativos = S.efetiva <= 0 ? 0 : Math.round(NP * Math.min(1, 0.3 + S.efetiva / 30));
     for (let k = 0; k < NP; k++) nascer(k);
     pGeo.setDrawRange(0, ativos);
   }
@@ -139,7 +181,8 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
 
   // ---- laço de desenho ----
   let vivo = true, ultimo = performance.now();
-  const tamanho = () => { const w = el.clientWidth || 600, h = el.clientHeight || 420; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  let mexeu = false; ctr.addEventListener('start', () => { mexeu = true; });
+  const tamanho = () => { const w = el.clientWidth || 600, h = el.clientHeight || 420; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); matRede.resolution.set(w, h); if (!mexeu) enquadrar(); };
   const ro = new ResizeObserver(tamanho); ro.observe(el); tamanho();
   function quadro(agora) {
     if (!vivo) return;
@@ -160,8 +203,8 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
   requestAnimationFrame(quadro);
 
   cena = {
-    aplicar,
-    parar() { vivo = false; ro.disconnect(); ctr.dispose(); renderer.dispose(); geo.dispose(); aguaGeo.dispose(); pGeo.dispose(); renderer.domElement.remove(); },
+    aplicar, enquadrar() { mexeu = false; enquadrar(); },
+    parar() { vivo = false; ro.disconnect(); ctr.dispose(); renderer.dispose(); geo.dispose(); aguaGeo.dispose(); pGeo.dispose(); redeGeo.dispose(); matRede.dispose(); renderer.domElement.remove(); },
   };
   return cena;
 }
