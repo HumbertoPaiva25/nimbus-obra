@@ -116,7 +116,8 @@ export function simular(T, P, cn) {
     const V = d.contrib * porCel; if (V <= 0) continue;
     const { L, cheia } = nivel(T, d, V); let maxH = 0, cels = 0, cx = 0, cy = 0;
     for (const c of d.cel) { const hh = L - T.z[c]; if (hh > 0.005) { lamina[c] = hh; cels++; cx += c % T.nx; cy += (c / T.nx) | 0; if (hh > maxH) maxH = hh; } }
-    if (cels) { if (maxH >= 0.05) alagadas++; maiorLamina = Math.max(maiorLamina, maxH); poças.push({ x: cx / cels, y: cy / cels, prof: maxH, area: cels * T.area, cheia }); }
+    // poças de 1 a 3 células costumam ser imprecisão do levantamento: aparecem no 3D, mas não entram no resumo
+    if (cels >= 4) { if (maxH >= 0.05) alagadas++; maiorLamina = Math.max(maiorLamina, maxH); poças.push({ x: cx / cels, y: cy / cels, prof: maxH, area: cels * T.area, cheia }); }
   }
   let total = 0, maior = 0;
   for (let i = 0; i < T.n; i++) if (T.ok[i]) { total += porCel; if (vol[i] > maior) maior = vol[i]; }
@@ -128,8 +129,15 @@ export function simular(T, P, cn) {
 export const AREA_ENXURRADA = 20000; // m²: a partir de 2 ha de contribuição a água corre concentrada
 export function limiarEnxurrada(T, S) { return Math.max(1e-6, S.efetiva / 1000 * Math.max(AREA_ENXURRADA, T.area * 30)); }
 
+/** Nome de rua mais perto do ponto (até 200 m), ou null. */
+export function ruaMaisPerto(ruas, x, y, max = 200) {
+  let best = null, d = max;
+  for (const r of ruas || []) { const k = Math.hypot(r.x - x, r.y - y); if (k < d) { d = k; best = r.nome; } }
+  return best;
+}
+
 /** Pontos onde a enxurrada cruza a rede de esgoto (vala aberta enche aqui). */
-export function cruzamentosRede(T, S, rede) {
+export function cruzamentosRede(T, S, rede, ruas = []) {
   const lim = limiarEnxurrada(T, S); const vistos = new Map();
   rede.forEach((linha, li) => {
     for (let k = 0; k < linha.length - 1; k++) {
@@ -145,6 +153,7 @@ export function cruzamentosRede(T, S, rede) {
   // junta pontos vizinhos (mesmo talvegue) e fica com o maior
   const lista = [...vistos.values()].sort((a, b) => b.vol - a.vol); const fica = [];
   for (const p of lista) if (!fica.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < Math.max(T.dx * 6, 60))) fica.push(p);
+  for (const p of fica) p.rua = ruaMaisPerto(ruas, p.x, p.y);
   return fica;
 }
 

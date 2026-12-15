@@ -29,6 +29,20 @@ def grade(a, res):
     return x0, y0, dx, nx, ny, gz
 
 
+def limpar_rapido(a, zmin, zmax):
+    """Como relevo.limpar, mas vetorizado (o levantamento pode ter centenas de milhares de pontos)."""
+    if zmin is not None: a = a[a[:, 2] >= zmin]
+    if zmax is not None: a = a[a[:, 2] <= zmax]
+    k = np.round(a[:, :2], 2)
+    _, idx, inv = np.unique(k, axis=0, return_index=True, return_inverse=True)
+    inv = inv.ravel(); soma = np.bincount(inv, a[:, 2]); cont = np.bincount(inv)
+    out = np.column_stack([a[idx, 0], a[idx, 1], soma / cont])
+    med = np.median(out[:, 2]); mad = np.median(np.abs(out[:, 2] - med)) or 1.0
+    ruim = np.abs(out[:, 2] - med) > 8 * 1.4826 * mad
+    if ruim.any(): print(f"Aviso: {ruim.sum()} cota(s) descartada(s) como fora da curva")
+    return out[~ruim]
+
+
 def rede_dxf(path, regex):
     import ezdxf
     from ezdxf import recover
@@ -48,6 +62,24 @@ def rede_dxf(path, regex):
         elif t == "POLYLINE":
             linhas.append([(v.dxf.location.x, v.dxf.location.y) for v in e.vertices])
     return [l for l in linhas if len(l) >= 2]
+
+
+def ruas_dxf(path, regex):
+    """Nomes de rua (TEXT/MTEXT) com a posição, para dizer em que rua cai cada ponto."""
+    import ezdxf
+    from ezdxf import recover
+    try:
+        doc = ezdxf.readfile(path)
+    except Exception:
+        doc, _ = recover.readfile(path)
+    out = []
+    for e in doc.modelspace().query("TEXT MTEXT"):
+        if not re.search(regex, e.dxf.layer, re.I):
+            continue
+        txt = (e.plain_text() if e.dxftype() == "MTEXT" else e.dxf.text).strip()
+        if txt:
+            out.append((txt, e.dxf.insert.x, e.dxf.insert.y))
+    return out
 
 
 def exemplo(res):
@@ -100,13 +132,15 @@ def main():
     p.add_argument("--raio", type=float, default=900, help="metros em volta do ponto (com --dem)")
     p.add_argument("--camadas-cota", help="regex das camadas com cotas de terreno (ex.: 'TOPO|COTA|CURVA')")
     p.add_argument("--camadas-rede", default=r"ESG|REDE|COLET|TUB|TRECHO", help="regex das camadas da rede")
+    p.add_argument("--camadas-ruas", default=r"NOME.*RUA|LOGRADOURO", help="regex das camadas com nome de rua")
     p.add_argument("--zmin", type=float); p.add_argument("--zmax", type=float)
     p.add_argument("--res", type=int, default=180, help="colunas da grade (máx. ~250 para o celular)")
     p.add_argument("--nome", default="")
+    p.add_argument("--margem", type=float, default=150, help="recorta o relevo na área da rede + esta margem (m); 0 = sem recorte")
     p.add_argument("--saida", default=os.path.join(AQUI, "..", "dados", "terreno.json"))
     o = p.parse_args()
 
-    grade_pronta = None
+    grade_pronta = None; ruas = []
     if o.dem:
         grade_pronta = dem_copernicus(o.dem[0], o.dem[1], o.raio, o.res); linhas = []
         fonte = f"Satélite Copernicus 30 m em volta de {o.dem[0]:.5f}, {o.dem[1]:.5f}"
@@ -119,25 +153,36 @@ def main():
         if ext == ".dwg": arq = relevo.dwg_para_dxf(arq); ext = ".dxf"
         if ext == ".dxf":
             pts, origem = relevo.pontos_dxf(arq, o.camadas_cota)
-            linhas = rede_dxf(arq, o.camadas_rede)
+            linhas = rede_dxf(arq, o.camadas_rede); ruas = ruas_dxf(arq, o.camadas_ruas)
         elif ext == ".csv":
             pts, origem = relevo.pontos_csv(arq); linhas = []
         else:
             sys.exit("Use DXF, DWG ou CSV.")
         print("Cotas por fonte:", origem, "| linhas da rede:", len(linhas))
         if len(pts) < 10: sys.exit("Poucas cotas encontradas. Confira --camadas-cota.")
-        a = relevo.limpar(pts, o.zmin, o.zmax); fonte = os.path.basename(o.entrada)
+        a = np.array(pts, float)
+        if linhas and o.margem > 0:  # só o entorno da rede (o levantamento costuma ir bem além)
+            r = np.array([p for l in linhas for p in l])
+            (rx0, ry0), (rx1, ry1) = r.min(0) - o.margem, r.max(0) + o.margem
+            a = a[(a[:, 0] >= rx0) & (a[:, 0] <= rx1) & (a[:, 1] >= ry0) & (a[:, 1] <= ry1)]
+            print(f"Recorte na rede: {len(a)} cotas")
+        a = limpar_rapido(a, o.zmin, o.zmax); fonte = os.path.basename(o.entrada)
 
     x0, y0, dx, nx, ny, gz = grade_pronta or grade(a, o.res)
     z = [None if math.isnan(v) else round(float(v), 2) for v in gz.ravel()]  # linha 0 = sul
     rede = [[[round(x - x0, 1), round(y - y0, 1)] for x, y in l] for l in linhas]
+    def bonito(n):
+        w = " ".join(n.split()).title().split(" ")
+        return " ".join(x.lower() if i and x.lower() in ("de", "da", "do", "das", "dos", "e") else x for i, x in enumerate(w))
+    ruas = [{"nome": bonito(n), "x": round(x - x0, 1), "y": round(y - y0, 1)} for n, x, y in ruas
+            if -dx <= x - x0 <= nx * dx and -dx <= y - y0 <= ny * dx]
     out = {"nome": o.nome or fonte, "fonte": fonte, "exemplo": bool(o.exemplo), "satelite": bool(o.dem), "nx": nx, "ny": ny,
-           "dx": round(dx, 3), "origem": [round(x0, 3), round(y0, 3)], "z": z, "rede": rede}
+           "dx": round(dx, 3), "origem": [round(x0, 3), round(y0, 3)], "z": z, "rede": rede, "ruas": ruas}
     os.makedirs(os.path.dirname(os.path.abspath(o.saida)), exist_ok=True)
     with open(o.saida, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"), ensure_ascii=False)
     v = gz[~np.isnan(gz)]
-    print(f"OK: {o.saida} | grade {nx}x{ny}, célula {dx:.1f} m | cotas {v.min():.2f} a {v.max():.2f} m | {len(rede)} linhas de rede")
+    print(f"OK: {o.saida} | grade {nx}x{ny}, célula {dx:.1f} m | cotas {v.min():.2f} a {v.max():.2f} m | {len(rede)} linhas de rede | {len(ruas)} nomes de rua")
 
 
 if __name__ == "__main__":

@@ -62,10 +62,10 @@ t('U23 modo de teste usa outro prefixo (B03)', C.NS === 'nimbus.' || C.NS === 'n
 t('U50 SCS: chuva pequena não escoa', ES.chuvaEfetiva(5, 85) === 0 && ES.chuvaEfetiva(0, 95) === 0);
 t('U51 SCS: 50 mm em CN 85 ≈ 19,6 mm', Math.abs(ES.chuvaEfetiva(50, 85) - 19.6) < 0.1, ES.chuvaEfetiva(50, 85).toFixed(2));
 t('U52 SCS: mais impermeável escoa mais', ES.chuvaEfetiva(30, 95) > ES.chuvaEfetiva(30, 74));
-{ // rampa 5x5 descendo para oeste, com um buraco no meio
-  const nx = 5, ny = 5, z = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) z.push(x * 1 + (x === 2 && y === 2 ? -3 : 0));
+{ // rampa 6x6 descendo para oeste, com um buraco de 2x2 células no meio
+  const nx = 6, ny = 6, z = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) z.push((x === 2 || x === 3) && (y === 2 || y === 3) ? -3 : x);
   const T = ES.prepararTerreno({ z, nx, ny, dx: 10 });
-  t('U53 água desce para oeste', T.dir[2 * nx + 4] >= 0 && (T.dir[2 * nx + 4] % nx) === 3);
+  t('U53 água desce para oeste', T.dir[2 * nx + 5] >= 0 && (T.dir[2 * nx + 5] % nx) === 4);
   t('U54 buraco vira depressão', T.deps.length === 1 && T.deps[0].cel.includes(2 * nx + 2));
   const S = ES.simular(T, 100, 98);
   t('U55 depressão enche com a chuva', S.lamina[2 * nx + 2] > 0 && S.alagadas === 1, S.lamina[2 * nx + 2]);

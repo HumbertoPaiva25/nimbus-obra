@@ -30,8 +30,8 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
   let zmin = Infinity, zmax = -Infinity;
   for (let i = 0; i < T.n; i++) if (T.ok[i]) { zmin = Math.min(zmin, T.z[i]); zmax = Math.max(zmax, T.z[i]); }
   const W = (nx - 1) * dx, H = (ny - 1) * dx;
-  // exagero vertical: desnível vira ~20% do tamanho da área (terreno de obra costuma ser plano)
-  const ex = Math.min(25, Math.max(1, (0.2 * Math.max(W, H)) / Math.max(zmax - zmin, 0.5)));
+  // exagero vertical: desnível vira ~8% do tamanho da área (terreno de obra costuma ser plano)
+  const ex = Math.min(25, Math.max(1, (0.08 * Math.max(W, H)) / Math.max(zmax - zmin, 0.5)));
   const pos3 = (x, y, z) => [x - W / 2, (z - zmin) * ex, -(y - H / 2)];
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -39,7 +39,7 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
   el.innerHTML = ''; el.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(40, 1, Math.max(W, H) / 500, Math.max(W, H) * 10);
-  cam.position.set(-W * 0.7, Math.max(W, H) * 0.85, H * 1.25);
+  cam.position.set(-W * 0.45, Math.max(W, H) * 0.55, H * 0.75);
   const ctr = new OrbitControls(cam, renderer.domElement);
   ctr.enableDamping = true; ctr.maxPolarAngle = Math.PI * 0.47; ctr.target.set(0, (zmax - zmin) * ex * 0.3, 0);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8c7fb0, 1.6));
@@ -168,5 +168,5 @@ export async function montarEscoamento(el, { t, T }, aoClicar) {
 
 /** Junta tudo para uma chuva: simulação + cruzamentos com a rede. */
 export function calcular({ t, T }, P, cn) {
-  const S = simular(T, P, cn); S.cruzamentos = cruzamentosRede(T, S, t.rede || []); return S;
+  const S = simular(T, P, cn); S.cruzamentos = cruzamentosRede(T, S, t.rede || [], t.ruas || []); return S;
 }

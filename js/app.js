@@ -498,11 +498,11 @@ function painelEscoamento(S) {
   const semPrev = P == null ? '<div class="note warn">Sem previsão carregada. Use o modo Manual para escolher os mm.</div>' : '';
   if (!S) return `<div id="esc-resumo">${semPrev}<div class="a-resumo esc-kpis"><div class="kpi"><b>${P == null ? '–' : fmt(P, 1)}</b><span>mm de chuva</span></div><div class="kpi"><b>–</b><span>mm que escoam</span></div></div></div>`;
   const nivel = S.efetiva <= 0 ? 'ok' : S.cruzamentos.length || S.alagadas ? 'warn' : 'ok';
-  const lista = S.cruzamentos.slice(0, 6).map((p, k) => `<div class="alert warn"><span class="ic">${ic('rain')}</span><div><b>Ponto ${k + 1} · linha ${p.linha} da rede</b><span>${fmt(p.vol)} m³ passam aqui${p.lamina > 0.02 ? ` · água parada ${fmt(p.lamina * 100)} cm` : ''}</span></div></div>`).join('');
+  const lista = S.cruzamentos.slice(0, 6).map((p, k) => `<div class="alert warn"><span class="ic">${ic('rain')}</span><div><b>${p.rua ? esc(p.rua) : `Ponto ${k + 1}`}</b><span>${fmt(p.vol)} m³ passam aqui${p.lamina > 0.02 ? ` · água parada ${fmt(p.lamina * 100)} cm` : ''}</span></div></div>`).join('');
   return `<div id="esc-resumo">${semPrev}
     <div class="note ${nivel}">${ic('rain')} ${S.efetiva <= 0 ? `<b>Com ${fmt(S.P, 1)} mm o solo absorve tudo.</b> Não forma enxurrada.` : `<b>${fmt(S.efetiva, 1)} mm viram enxurrada</b> de ${fmt(S.P, 1)} mm de chuva.`}</div>
     <div class="a-resumo esc-kpis"><div class="kpi"><b>${fmt(S.P, 1)}</b><span>mm de chuva</span></div><div class="kpi"><b>${fmt(S.total)}</b><span>m³ escoados</span></div>
-    <div class="kpi${S.cruzamentos.length ? ' warn' : ''}"><b>${S.cruzamentos.length}</b><span>pontos na rede</span></div><div class="kpi${S.alagadas ? ' warn' : ''}"><b>${S.maiorLamina ? fmt(S.maiorLamina * 100) : 0}</b><span>cm de água parada</span></div></div>
+    <div class="kpi${S.cruzamentos.length ? ' warn' : ''}"><b>${S.cruzamentos.length}</b><span>pontos na rede</span></div><div class="kpi${S.alagadas ? ' warn' : ''}"><b>${S.maiorLamina ? fmt(S.maiorLamina * 100) : 0}</b><span>cm na maior poça</span></div></div>
     ${lista ? `<section class="panel esc-lista"><h3><span>Onde a vala aberta recebe água</span><span>maior volume primeiro</span></h3>${lista}</section>` : ''}</div>`;
 }
 function atualizarEscoamento() {
