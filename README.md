@@ -18,7 +18,9 @@ ou dê dois cliques em `iniciar.bat`. Abra http://localhost:5173
 - `js/regras.js`: funções puras `avaliar(leitura, limites, atividade)`, `janelaConcretagem`, `haversineKm`, `ktParaKmh`, `raioMaisPerto`. Regra: valor ≥ limite = PARAR; ≥ 80% = ATENÇÃO; dado com mais de 3 h nunca dá LIBERADO.
 - `js/fontes.js`: toda chamada de rede (Open-Meteo, REDEMET), timeout de 10 s, cache do último dado.
 - `js/config.js`: obra e limites (localStorage), validação com vírgula decimal.
-- `js/app.js`: telas e rotas (`#/hoje`, `#/horas/<atividade>`, `#/radar`, `#/alertas`, `#/diario`, `#/ajustes`).
+- `js/app.js`: telas e rotas (`#/hoje`, `#/horas/<atividade>`, `#/radar`, `#/escoamento`, `#/alertas`, `#/diario`, `#/ajustes`).
+- `js/escoamento.js` (cálculo: SCS + D8 + depressões) e `js/escoamento3d.js` (relevo 3D com Three.js): aba Escoamento.
+- `dados/terreno.json`: relevo da aba Escoamento. Gerar com `ferramentas/terreno_app.py` (DXF/DWG/CSV da obra, `--dem LAT LON` para satélite, ou `--exemplo`).
 - Tokens de design: `../replica/design/`.
 
 ## Pendências

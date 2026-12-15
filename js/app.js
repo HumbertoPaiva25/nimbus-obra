@@ -2,6 +2,8 @@ import { iniciarCeu, pararCeu } from './ceu.js';
 import { avaliar, ATIVIDADES, STATUS, CAMPOS, LIMITES_PADRAO, janelaSeca, chuva24h, decisaoProducao, PRODUCAO, raioMaisPerto, haversineKm, tipoChuva, CHUVISCO_MAX_MM, fimExpediente } from './regras.js';
 import { previsao, raios, avisos, salvarCache, lerCache, MOCK, radarQuadros, radarRedemet } from './fontes.js';
 import { lerObra, salvarObra, validar, NS, CHAVE } from './config.js';
+import { SUPERFICIES, chuvaDaPrevisao, chuvaEfetiva } from './escoamento.js';
+import { carregarTerreno, montarEscoamento, pararEscoamento, calcular } from './escoamento3d.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -466,6 +468,65 @@ async function iniciarRadar(m) {
   mostrar(0); tocar();
 }
 
+// ---------- escoamento da chuva (relevo 3D) ----------
+const MODOS_CHUVA = { futuro: 'Próximas 24 h', passado: 'Últimas 24 h', agora: 'Esta hora', manual: 'Manual' };
+function lerEsc() { try { return { modo: 'futuro', mm: 25, sup: 'urbana', ...JSON.parse(localStorage.getItem(NS + 'escoamento')) }; } catch { return { modo: 'futuro', mm: 25, sup: 'urbana' }; } }
+function salvarEsc(e) { localStorage.setItem(NS + 'escoamento', JSON.stringify(e)); }
+function mmEscolhido(e = lerEsc()) {
+  if (e.modo === 'manual') return e.mm;
+  const v = chuvaDaPrevisao(state.dados?.horas, indiceAgora(), e.modo);
+  return v == null ? null : Math.round(v * 10) / 10;
+}
+let esc3d = null; // cena montada (null fora da aba)
+function telaEscoamento() {
+  const e = lerEsc();
+  const modos = Object.entries(MODOS_CHUVA).map(([k, v]) => `<button type="button" class="chip${e.modo === k ? ' on' : ''}" data-esc-modo="${k}" aria-pressed="${e.modo === k}">${v}</button>`).join('');
+  const sups = Object.entries(SUPERFICIES).map(([k, v]) => `<option value="${k}"${e.sup === k ? ' selected' : ''}>${v.nome}</option>`).join('');
+  return `<div class="radar-layout esc-layout"><section class="r-mapa">
+    <div class="chips" role="group" aria-label="Chuva usada na simulação">${modos}</div>
+    <div class="map-wrap"><div id="esc-3d" class="map esc-3d" aria-label="Relevo 3D da obra com o caminho da água"><p class="esc-carregando">Carregando o relevo…</p></div>
+      <div class="player esc-mm${e.modo === 'manual' ? '' : ' oculto'}"><span class="mono">0</span><input type="range" id="esc-mm" min="0" max="150" step="1" value="${e.mm}" aria-label="Milímetros de chuva"><span class="mono" id="esc-mm-v">${e.mm} mm</span></div></div>
+    <div class="legend"><span><i class="esc-leg agua"></i>Água correndo (mais escuro = mais volume)</span><span><i class="esc-leg poca"></i>Água parada</span><span><i class="esc-leg rede"></i>Rede de esgoto</span><span><i class="esc-leg marca"></i>Enxurrada cruza a rede</span><span>Arraste para girar · role para zoom</span></div>
+    </section><aside class="r-lado" id="esc-lado">${painelEscoamento(null)}
+    <section class="panel"><h3><span>Superfície</span></h3><select id="esc-sup" class="esc-sel" aria-label="Tipo de superfície">${sups}</select>
+    <p class="foot">Quanto mais impermeável, mais da chuva vira enxurrada.</p></section>
+    <section class="panel"><h3><span>Como ler</span></h3><p class="foot" id="esc-fonte"></p>
+    <p class="foot">Modelo simplificado: parte da chuva que escoa pelo método SCS e caminho pela maior descida do terreno. Não conta galerias, bocas de lobo nem a duração da chuva. Serve para ver por onde a água passa e onde junta, não para dimensionar drenagem.</p><p class="foot mono" id="esc-ponto">Toque no relevo para ver a cota e a água no ponto.</p></section></aside></div>`;
+}
+function painelEscoamento(S) {
+  const e = lerEsc(); const P = mmEscolhido(e);
+  const semPrev = P == null ? '<div class="note warn">Sem previsão carregada. Use o modo Manual para escolher os mm.</div>' : '';
+  if (!S) return `<div id="esc-resumo">${semPrev}<div class="a-resumo esc-kpis"><div class="kpi"><b>${P == null ? '–' : fmt(P, 1)}</b><span>mm de chuva</span></div><div class="kpi"><b>–</b><span>mm que escoam</span></div></div></div>`;
+  const nivel = S.efetiva <= 0 ? 'ok' : S.cruzamentos.length || S.alagadas ? 'warn' : 'ok';
+  const lista = S.cruzamentos.slice(0, 6).map((p, k) => `<div class="alert warn"><span class="ic">${ic('rain')}</span><div><b>Ponto ${k + 1} · linha ${p.linha} da rede</b><span>${fmt(p.vol)} m³ passam aqui${p.lamina > 0.02 ? ` · água parada ${fmt(p.lamina * 100)} cm` : ''}</span></div></div>`).join('');
+  return `<div id="esc-resumo">${semPrev}
+    <div class="note ${nivel}">${ic('rain')} ${S.efetiva <= 0 ? `<b>Com ${fmt(S.P, 1)} mm o solo absorve tudo.</b> Não forma enxurrada.` : `<b>${fmt(S.efetiva, 1)} mm viram enxurrada</b> de ${fmt(S.P, 1)} mm de chuva.`}</div>
+    <div class="a-resumo esc-kpis"><div class="kpi"><b>${fmt(S.P, 1)}</b><span>mm de chuva</span></div><div class="kpi"><b>${fmt(S.total)}</b><span>m³ escoados</span></div>
+    <div class="kpi${S.cruzamentos.length ? ' warn' : ''}"><b>${S.cruzamentos.length}</b><span>pontos na rede</span></div><div class="kpi${S.alagadas ? ' warn' : ''}"><b>${S.maiorLamina ? fmt(S.maiorLamina * 100) : 0}</b><span>cm de água parada</span></div></div>
+    ${lista ? `<section class="panel esc-lista"><h3><span>Onde a vala aberta recebe água</span><span>maior volume primeiro</span></h3>${lista}</section>` : ''}</div>`;
+}
+function atualizarEscoamento() {
+  if (!esc3d) return;
+  const e = lerEsc(); const P = mmEscolhido(e) ?? 0;
+  const S = calcular(esc3d.dados, P, SUPERFICIES[e.sup]?.cn ?? 88);
+  esc3d.cena.aplicar(S);
+  const r = $('#esc-resumo'); if (r) r.outerHTML = painelEscoamento(S);
+}
+async function iniciarEscoamento() {
+  const el = $('#esc-3d'); if (!el) return;
+  let dados;
+  try { dados = await carregarTerreno(); } catch { el.innerHTML = '<p class="esc-carregando">Não achei o relevo da obra (dados/terreno.json).</p>'; return; }
+  const f = $('#esc-fonte'); if (f) f.innerHTML = dados.t.exemplo ? '<b>Terreno de exemplo.</b> Troque pelo relevo da obra gerando dados/terreno.json a partir do DWG/DXF (ferramentas/terreno_app.py).' : dados.t.satelite ? `<b>Relevo de satélite</b> (Copernicus 30 m, inclui prédios e árvores) · ${esc(dados.t.fonte)}.` : `Relevo: ${esc(dados.t.nome)} · célula de ${fmt(dados.t.dx, 1)} m.`;
+  let cena;
+  try {
+    cena = await montarEscoamento(el, dados, (p) => { const q = $('#esc-ponto'); if (q) q.textContent = `Cota ${fmt(p.cota, 2)} m · passam ${fmt(p.vol, 1)} m³${p.lamina > 0.005 ? ` · água parada ${fmt(p.lamina * 100)} cm` : ''}`; });
+  } catch { el.innerHTML = '<p class="esc-carregando">O 3D precisa de internet na primeira vez (biblioteca Three.js) e de um navegador com WebGL.</p>'; return; }
+  if (!cena || rota().tela !== 'escoamento') { cena?.parar(); return; }
+  esc3d = { cena, dados };
+  atualizarEscoamento();
+}
+function sairEscoamento() { if (esc3d) { pararEscoamento(); esc3d = null; } }
+
 function telaAlertas() {
   const lista = lerAlertas();
   const vistos = new Set(lista.map((a) => a.id));
@@ -527,7 +588,7 @@ function erroTotal() {
 }
 
 // ---------- roteamento e render ----------
-const TITULOS = { hoje: ['Hoje na obra', null], horas: ['Próximas horas', null], radar: ['Radar e raios', null], alertas: ['Alertas', null], diario: ['Diário do tempo', null], ajustes: ['Ajustes da obra', null] };
+const TITULOS = { hoje: ['Hoje na obra', null], horas: ['Próximas horas', null], radar: ['Radar e raios', null], escoamento: ['Escoamento da chuva', null], alertas: ['Alertas', null], diario: ['Diário do tempo', null], ajustes: ['Ajustes da obra', null] };
 function rota() { const [, tela = 'hoje', arg] = location.hash.split('/'); return { tela: TITULOS[tela] ? tela : 'hoje', arg }; }
 
 function render() {
@@ -536,13 +597,15 @@ function render() {
   $('#obra-nome').textContent = state.obra.nome;
   $('#titulo').textContent = tela === 'hoje' ? state.obra.nome : TITULOS[tela][0];
   $('#subtitulo').textContent = tela === 'hoje' ? (state.carregando ? 'Atualizando…' : state.atualizadoEm ? `Atualizado às ${hhmm(state.atualizadoEm)}${state.deCache ? ' (salvo)' : ''}` : '') : (tela === 'horas' ? ATIVIDADES[arg]?.nome || '' : state.obra.nome);
-  const corpo = { hoje: telaHoje, horas: () => telaHoras(arg || 'escavacao'), radar: telaRadar, alertas: telaAlertas, diario: telaDiario, ajustes: telaAjustes }[tela]();
+  const corpo = { hoje: telaHoje, horas: () => telaHoras(arg || 'escavacao'), radar: telaRadar, escoamento: telaEscoamento, alertas: telaAlertas, diario: telaDiario, ajustes: telaAjustes }[tela]();
   const main = $('#conteudo');
   // não reescrever o formulário enquanto o usuário digita
   if ((tela === 'ajustes' || tela === 'diario') && main.dataset.tela === tela && main.contains(document.activeElement)) return;
+  if (tela === 'escoamento' && main.dataset.tela === tela && esc3d) { atualizarEscoamento(); return; }
   main.dataset.tela = tela;
   main.innerHTML = avisosTopo(tela) + corpo;
   if (tela === 'radar') montarMapa(); else { pararRadar(); if (mapa) { mapa.remove(); mapa = null; } }
+  sairEscoamento(); if (tela === 'escoamento') iniciarEscoamento();
   const ceu = main.querySelector('.ceu-canvas');
   if (ceu) iniciarCeu(ceu, { tipo: ceu.dataset.tipo, chuva: +ceu.dataset.chuva, vento: +ceu.dataset.vento }); else pararCeu();
 }
@@ -550,6 +613,10 @@ function render() {
 document.addEventListener('click', (e) => {
   const chip = e.target.closest('[data-camada]');
   if (chip) { const c = camadasAtivas(); c[chip.dataset.camada] = !c[chip.dataset.camada]; localStorage.setItem(NS + 'camadas', JSON.stringify(c)); render(); return; }
+  const em = e.target.closest('[data-esc-modo]');
+  if (em) { const x = lerEsc(); x.modo = em.dataset.escModo; salvarEsc(x);
+    document.querySelectorAll('[data-esc-modo]').forEach((c) => { const on = c === em; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
+    $('.esc-mm')?.classList.toggle('oculto', x.modo !== 'manual'); atualizarEscoamento(); return; }
   const b = e.target.closest('[data-acao]'); if (!b) return;
   if (b.dataset.acao === 'recarregar') carregar();
   if (b.dataset.acao === 'gps' && navigator.geolocation) {
@@ -559,6 +626,13 @@ document.addEventListener('click', (e) => {
       b.disabled = false; b.textContent = 'Localização preenchida';
     }, () => { b.disabled = false; b.textContent = 'Não foi possível localizar'; }, { enableHighAccuracy: true, timeout: 10000 });
   }
+});
+
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'esc-mm') { const x = lerEsc(); x.mm = +e.target.value; salvarEsc(x); $('#esc-mm-v').textContent = `${x.mm} mm`; atualizarEscoamento(); }
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'esc-sup') { const x = lerEsc(); x.sup = e.target.value; salvarEsc(x); atualizarEscoamento(); }
 });
 
 let salvando = false;
@@ -608,4 +682,4 @@ render();
 carregar();
 
 // exposto para testes
-window.nimbus = { state, carregar };
+window.nimbus = { state, carregar, escoamento: () => esc3d };

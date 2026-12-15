@@ -3,6 +3,7 @@
 import * as R from '../js/regras.js';
 import * as C from '../js/config.js';
 import { traduzirAviso } from '../js/fontes.js';
+import * as ES from '../js/escoamento.js';
 
 const linhas = []; let ok = 0, falha = 0;
 const t = (id, cond, info = '') => { cond ? ok++ : falha++; linhas.push(`<span class="${cond ? 'p' : 'f'}">${cond ? 'PASSOU' : 'FALHOU'}</span> ${id}${info ? ' · ' + String(info).replace(/</g, '&lt;') : ''}`); };
@@ -57,6 +58,20 @@ t('U20b (B13) janela respeita o limite de rajada', R.janelaSeca([0,1,2,3,4,5].ma
 t('U21 chuva 24 h soma até a hora', R.chuva24h(hs([1, 2, 3]), 2) === 6 && R.chuva24h([], -1) === null);
 t('U22 vírgula decimal', C.lerNumero('-23,5') === -23.5 && C.lerNumero('abc') === null && C.lerNumero('') === null);
 t('U23 modo de teste usa outro prefixo (B03)', C.NS === 'nimbus.' || C.NS === 'nimbus-teste.');
+// ---------- escoamento ----------
+t('U50 SCS: chuva pequena não escoa', ES.chuvaEfetiva(5, 85) === 0 && ES.chuvaEfetiva(0, 95) === 0);
+t('U51 SCS: 50 mm em CN 85 ≈ 19,6 mm', Math.abs(ES.chuvaEfetiva(50, 85) - 19.6) < 0.1, ES.chuvaEfetiva(50, 85).toFixed(2));
+t('U52 SCS: mais impermeável escoa mais', ES.chuvaEfetiva(30, 95) > ES.chuvaEfetiva(30, 74));
+{ // rampa 5x5 descendo para oeste, com um buraco no meio
+  const nx = 5, ny = 5, z = []; for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) z.push(x * 1 + (x === 2 && y === 2 ? -3 : 0));
+  const T = ES.prepararTerreno({ z, nx, ny, dx: 10 });
+  t('U53 água desce para oeste', T.dir[2 * nx + 4] >= 0 && (T.dir[2 * nx + 4] % nx) === 3);
+  t('U54 buraco vira depressão', T.deps.length === 1 && T.deps[0].cel.includes(2 * nx + 2));
+  const S = ES.simular(T, 100, 98);
+  t('U55 depressão enche com a chuva', S.lamina[2 * nx + 2] > 0 && S.alagadas === 1, S.lamina[2 * nx + 2]);
+  t('U56 sem chuva, sem água', ES.simular(T, 0, 98).total === 0);
+}
+t('U57 chuva das próximas 24 h soma a previsão', ES.chuvaDaPrevisao([{ chuva: 1 }, { chuva: 2 }, { chuva: 3 }], 1, 'futuro') === 5 && ES.chuvaDaPrevisao([{ chuva: 1 }, { chuva: 2 }], 1, 'passado') === 3);
 const aviso = traduzirAviso('SFC WSPD 15KT MAX 25', null);
 t('U24 aviso de vento em km/h', aviso.tipo === 'vento' && /28 km\/h/.test(aviso.legivel) && /46 km\/h/.test(aviso.legivel), aviso.legivel);
 t('U25 aviso de trovoada', traduzirAviso('TS OBS AT 1800Z', null).tipo === 'trovoada');
@@ -151,6 +166,13 @@ await ir(f, '#/alertas');
   await sleep(1800);
   const depois = JSON.parse(localStorage.getItem(T + 'alertas') || '[]');
   t('E15 (B09) alerta novo não some ao marcar como lido', depois.some((a) => a.id === 'teste-novo' && !a.lido));
+}
+await ir(f, '#/escoamento');
+await sleep(1500);
+{
+  const d = f.contentDocument;
+  t('E19 aba Escoamento abre com relevo e resumo', !!d.querySelector('#esc-3d') && !!d.querySelector('#esc-resumo'));
+  t('E20 aba Escoamento está no menu', !!d.querySelector('.tabbar [data-nav="escoamento"]'));
 }
 await ir(f, '#/ajustes');
 {
