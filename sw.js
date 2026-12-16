@@ -1,5 +1,5 @@
 // Service worker: guarda a casca do app para abrir sem internet. Dados de API não passam pelo cache aqui.
-const CACHE = 'nimbus-v23';
+const CACHE = 'nimbus-v24';
 const CASCA = ['./', 'index.html', 'styles.css', 'tema-claro.css','acabamento.css', 'js/app.js', 'js/regras.js', 'js/fontes.js', 'js/config.js', 'js/ceu.js', 'js/escoamento.js', 'js/escoamento3d.js', 'dados/terreno.json', 'icons/logo.svg', 'icons/logo-sem-fundo.svg', 'icons/logo-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CASCA.map((u) => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });

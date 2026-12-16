@@ -351,3 +351,13 @@ body::before{background:
 .only-touch{display:none}
 @media (hover:none) and (pointer:coarse){.only-touch{display:inline}.no-touch{display:none}}
 @media (max-width:760px){.esc-3d.map{height:58vh;min-height:340px}}
+
+/* joystick do 3D: só em tela de toque */
+.esc-joy{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:none;flex-direction:column;align-items:center;gap:8px;z-index:5}
+@media (hover:none) and (pointer:coarse){.esc-joy{display:flex}}
+.esc-joy .jb{width:74px;height:74px;border-radius:50%;touch-action:none;position:relative;display:grid;place-items:center;
+  background:rgba(255,255,255,.4);-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur);border:1px solid var(--vidro-borda);box-shadow:var(--sombra-suave)}
+.esc-joy .jk{width:32px;height:32px;border-radius:50%;background:#2c1a55;box-shadow:inset 0 0 0 2px #ff6a3a,0 4px 10px -2px rgba(28,16,56,.5);pointer-events:none}
+.esc-joy .jz{width:38px;height:38px;border-radius:50%;border:1px solid var(--vidro-borda);background:rgba(255,255,255,.6);color:#2c1a55;
+  font:700 20px/1 var(--f-texto);box-shadow:var(--sombra-suave);touch-action:manipulation;-webkit-backdrop-filter:var(--vidro-blur);backdrop-filter:var(--vidro-blur)}
+.esc-joy .jz:active{box-shadow:inset 0 0 0 1.5px var(--accent)}
